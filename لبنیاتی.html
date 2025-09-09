@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سیستم مدیریت تولید لبنیات</title>
+    <!-- اضافه کردن Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <style>
+        /* استایل‌های پایه */
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: linear-gradient(135deg, #4b6cb7, #182848);
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #2c3e50, #4ca1af);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .footer {
+            background: #f1f5f9;
+            padding: 12px;
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            text-align: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #2ecc71, #27ae60);
+        }
+        
+        /* استایل‌های تب‌ها */
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            background: #e9ecef;
+            border-right: 1px solid #ddd;
+        }
+        
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #3498db;
+            font-weight: bold;
+        }
+        
+        /* استایل‌های محصولات */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            padding: 10px;
+        }
+        
+        .product-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        
+        .product-card:active {
+            transform: translateY(2px);
+        }
+        
+        .product-header {
+            padding: 15px;
+            text-align: center;
+            color: white;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        /* استایل‌های فرم */
+        .form-group {
+            margin-bottom: 15px;
+            padding: 0 10px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        /* مودال */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        /* استایل‌های لیست */
+        .list-container {
+            margin: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        
+        .list-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .list-item:last-child {
+            border-bottom: none;
+        }
+        
+        .step-number {
+            background: #3498db;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            margin-left: 5px;
+        }
+        
+        .instruction-card {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+        }
+        
+        .instruction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .user-info {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: white;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .sync-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            color: white;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .logout-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(231, 76, 60, 0.7);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>سیستم مدیریت تولید لبنیات</h1>
+            <p>مدیریت فرمول‌ها و دستورالعمل‌های تولید</p>
+            <button id="logout-btn" class="logout-btn hidden">خروج</button>
+            <div id="user-info" class="user-info hidden"></div>
+            <div id="sync-status" class="sync-status hidden">آفلاین</div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="formulas">فرمول‌ها</div>
+            <div class="tab" data-tab="instructions">دستورالعمل تولید</div>
+            <div class="tab" data-tab="manage-instructions">مدیریت دستورالعمل‌ها</div>
+        </div>
+        
+        <div id="main-app" class="hidden">
+            <!-- صفحه فرمول‌ها -->
+            <div id="formulas-tab">
+                <div style="text-align: center; padding: 15px;">
+                    <button id="manage-btn" class="btn">مدیریت فرمول‌ها</button>
+                </div>
+                
+                <div class="products-grid" id="products-grid">
+                    <!-- محصولات به صورت دینامیک اضافه می‌شوند -->
+                </div>
+                
+                <div id="manage-page" class="hidden">
+                    <div style="padding: 15px;">
+                        <button id="back-btn" class="btn">بازگشت</button>
+                        <h2 style="text-align: center; margin: 10px 0;">مدیریت فرمول‌ها</h2>
+                        
+                        <div class="form-group">
+                            <select id="product-select">
+                                <option value="">انتخاب محصول</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <input type="text" id="formula-name" placeholder="نام فرمول">
+                        </div>
+                        
+                        <div id="ingredients-container">
+                            <!-- مواد اولیه اینجا نمایش داده می‌شوند -->
+                        </div>
+                        
+                        <button id="add-ingredient" class="btn">+ افزودن ماده</button>
+                        <button id="save-formula" class="btn">ذخیره فرمول</button>
+                        
+                        <div id="formulas-list" style="margin-top: 20px;">
+                            <!-- لیست فرمول‌های ذخیره شده -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="calc-page" class="hidden">
+                    <div style="padding: 15px;">
+                        <button id="calc-back-btn" class="btn">بازگشت</button>
+                        <h2 id="calc-title" style="text-align: center; margin: 10px 0;"></h2>
+                        
+                        <div class="form-group">
+                            <input type="number" id="production-amount" placeholder="مقدار تولید (کیلوگرم)">
+                        </div>
+                        
+                        <div id="formula-select-container" class="form-group hidden">
+                            <select id="formula-select">
+                                <!-- فرمول‌ها اینجا نمایش داده می‌شوند -->
+                            </select>
+                        </div>
+                        
+                        <button id="calculate-btn" class="btn">محاسبه</button>
+                        
+                        <div id="results" style="margin-top: 20px; display: none;">
+                            <h3 style="text-align: center;">نتایج محاسبه</h3>
+                            <div id="results-content"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- صفحه دستورالعمل تولید -->
+            <div id="instructions-tab" class="hidden">
+                <div style="padding: 15px;">
+                    <h2 style="text-align: center;">دستورالعمل‌های تولید</h2>
+                    
+                    <div class="form-group">
+                        <select id="view-instruction-product">
+                            <option value="">انتخاب محصول</option>
+                        </select>
+                    </div>
+                    
+                    <div id="view-instructions-container">
+                        <!-- دستورالعمل‌ها اینجا نمایش داده می‌شوند -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- صفحه مدیریت دستورالعمل‌ها -->
+            <div id="manage-instructions-tab" class="hidden">
+                <div style="padding: 15px;">
+                    <h2 style="text-align: center;">مدیریت دستورالعمل‌ها</h2>
+                    
+                    <div class="form-group">
+                        <select id="instruction-product-select">
+                            <option value="">انتخاب محصول</option>
+                        </select>
+                    </div>
+                    
+                    <div id="instructions-management-container" class="hidden">
+                        <div class="form-group">
+                            <input type="text" id="instruction-name" placeholder="نام دستورالعمل">
+                        </div>
+                        
+                        <div id="steps-container">
+                            <!-- مراحل تولید اینجا نمایش داده می‌شوند -->
+                        </div>
+                        
+                        <button id="add-step" class="btn">+ افزودن مرحله</button>
+                        <button id="save-instruction" class="btn">ذخیره دستورالعمل</button>
+                        
+                        <div id="instructions-list" style="margin-top: 20px;">
+                            <!-- لیست دستورالعمل‌های ذخیره شده -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            طراحی و توسعه توسط محمد جواد افخمی پور
+        </div>
+    </div>
+
+    <!-- مودال ورود -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <h2 style="text-align: center;">ورود / ثبت نام</h2>
+            <div class="form-group">
+                <input type="email" id="email-input" placeholder="ایمیل">
+            </div>
+            <div class="form-group">
+                <input type="password" id="password-input" placeholder="رمز عبور">
+            </div>
+            <button id="login-btn" class="btn">ورود</button>
+            <button id="register-btn" class="btn btn-success" style="margin-top: 10px;">ثبت نام</button>
+            <div id="login-message" style="text-align: center; margin-top: 15px; color: #e74c3c;"></div>
+        </div>
+    </div>
+
+    <!-- مودال محصول جدید -->
+    <div id="new-product-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 style="text-align: center;">افزودن محصول جدید</h2>
+            <div class="form-group">
+                <input type="text" id="new-product-name" placeholder="نام محصول">
+            </div>
+            <button id="save-product-btn" class="btn">ذخیره محصول</button>
+            <button id="cancel-product-btn" class="btn btn-danger" style="margin-top: 10px;">انصراف</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== پیکربندی Firebase ==========
+        const firebaseConfig = {
+            // این مقادیر را از کنسول Firebase خود دریافت کنید
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+        
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // ========== برنامه اصلی ==========
+        const app = {
+            products: [
+                {id: 'milk', name: 'شیر', color: '#3498db'},
+                {id: 'yogurt', name: 'ماست', color: '#2ecc71'},
+                {id: 'cheese', name: 'پنیر', color: '#f1c40f'},
+                {id: 'butter', name: 'کره', color: '#e67e22'},
+                {id: 'icecream', name: 'بستنی', color: '#e91e63'},
+                {id: 'cream', name: 'خامه', color: '#9b59b6'}
+            ],
+            formulas: {},
+            instructions: {},
+            currentProduct: null,
+            currentUser: null,
+            isOnline: false,
+            
+            init: function() {
+                this.setupAuthListener();
+                this.setupEventListeners();
+            },
+            
+            setupAuthListener: function() {
+                auth.onAuthStateChanged((user) => {
+                    if (user) {
+                        this.currentUser = user;
+                        document.getElementById('login-modal').classList.add('hidden');
+                        document.getElementById('main-app').classList.remove('hidden');
+                        document.getElementById('logout-btn').classList.remove('hidden');
+                        document.getElementById('user-info').classList.remove('hidden');
+                        document.getElementById('user-info').textContent = `کاربر: ${user.email}`;
+                        this.loadData();
+                        this.setupProducts();
+                        this.updateUI();
+                    } else {
+                        this.currentUser = null;
+                        document.getElementById('login-modal').classList.remove('hidden');
+                        document.getElementById('main-app').classList.add('hidden');
+                        document.getElementById('logout-btn').classList.add('hidden');
+                        document.getElementById('user-info').classList.add('hidden');
+                    }
+                });
+                
+                // بررسی وضعیت اتصال به اینترنت
+                firebase.firestore().enableNetwork()
+                    .then(() => {
+                        this.isOnline = true;
+                        this.updateUI();
+                    })
+                    .catch(() => {
+                        this.isOnline = false;
+                        this.updateUI();
+                    });
+            },
+            
+            updateUI: function() {
+                if (document.getElementById('sync-status')) {
+                    document.getElementById('sync-status').textContent = this.isOnline ? 
+                        'آنلاین' : 'آفلاین';
+                    document.getElementById('sync-status').style.background = this.isOnline ? 
+                        'rgba(46, 204, 113, 0.7)' : 'rgba(231, 76, 60, 0.7)';
+                    document.getElementById('sync-status').classList.remove('hidden');
+                }
+            },
+            
+            loadData: function() {
+                if (!this.currentUser) return;
+                
+                const userId = this.currentUser.uid;
+                
+                // بارگذاری محصولات سفارشی از Firestore
+                db.collection('users').doc(userId).collection('products').get()
+                    .then(snapshot => {
+                        const customProducts = [];
+                        snapshot.forEach(doc => {
+                            customProducts.push({id: doc.id, ...doc.data()});
+                        });
+                        
+                        // ترکیب محصولات پیش‌فرض و سفارشی
+                        this.products = this.products.filter(p => 
+                            ['milk','yogurt','cheese','butter','icecream','cream'].includes(p.id)
+                        ).concat(customProducts);
+                        
+                        this.setupProducts();
+                    })
+                    .catch(error => {
+                        console.log('خطا در بارگذاری محصولات:', error);
+                    });
+                
+                // بارگذاری فرمول‌ها از Firestore
+                db.collection('users').doc(userId).collection('formulas').get()
+                    .then(snapshot => {
+                        this.formulas = {};
+                        snapshot.forEach(doc => {
+                            this.formulas[doc.id] = doc.data();
+                        });
+                        this.updateFormulasList();
+                    })
+                    .catch(error => {
+                        console.log('خطا در بارگذاری فرمول‌ها:', error);
+                    });
+                
+                // بارگذاری دستورالعمل‌ها از Firestore
+                db.collection('users').doc(userId).collection('instructions').get()
+                    .then(snapshot => {
+                        this.instructions = {};
+                        snapshot.forEach(doc => {
+                            this.instructions[doc.id] = doc.data();
+                        });
+                        
+                        const productId = document.getElementById('instruction-product-select').value;
+                        if (productId) {
+                            this.updateInstructionsList(productId);
+                        }
+                        
+                        const viewProductId = document.getElementById('view-instruction-product').value;
+                        if (viewProductId) {
+                            this.updateInstructionsView(viewProductId);
+                        }
+                    })
+                    .catch(error => {
+                        console.log('خطا در بارگذاری دستورالعمل‌ها:', error);
+                    });
+            },
+            
+            saveData: function() {
+                if (!this.currentUser) return;
+                
+                const userId = this.currentUser.uid;
+                
+                // ذخیره محصولات سفارشی
+                const customProducts = this.products.filter(p => !['milk','yogurt','cheese','butter','icecream','cream'].includes(p.id));
+                
+                customProducts.forEach(product => {
+                    db.collection('users').doc(userId).collection('products').doc(product.id)
+                        .set({
+                            name: product.name,
+                            color: product.color
+                        })
+                        .catch(error => {
+                            console.log('خطا در ذخیره محصول:', error);
+                        });
+                });
+                
+                // ذخیره فرمول‌ها
+                Object.keys(this.formulas).forEach(productId => {
+                    db.collection('users').doc(userId).collection('formulas').doc(productId)
+                        .set(this.formulas[productId])
+                        .catch(error => {
+                            console.log('خطا در ذخیره فرمول:', error);
+                        });
+                });
+                
+                // ذخیره دستورالعمل‌ها
+                Object.keys(this.instructions).forEach(productId => {
+                    db.collection('users').doc(userId).collection('instructions').doc(productId)
+                        .set(this.instructions[productId])
+                        .catch(error => {
+                            console.log('خطا در ذخیره دستورالعمل:', error);
+                        });
+                });
+            },
+            
+            setupProducts: function() {
+                const grid = document.getElementById('products-grid');
+                if (!grid) return;
+                
+                grid.innerHTML = '';
+                
+                this.products.forEach(product => {
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    card.innerHTML = `
+                        <div class="product-header" style="background: ${product.color}">
+                            <h3>${product.name}</h3>
+                        </div>
+                        <div style="padding: 10px; text-align: center;">
+                            <p style="color: #555;">محاسبه فرمولاسیون</p>
+                        </div>
+                    `;
+                    
+                    card.addEventListener('click', () => this.showCalculator(product));
+                    grid.appendChild(card);
+                });
+                
+                // پر کردن dropdown محصولات
+                const formulaSelect = document.getElementById('product-select');
+                const instructionSelect = document.getElementById('instruction-product-select');
+                const viewInstructionSelect = document.getElementById('view-instruction-product');
+                
+                if (formulaSelect) {
+                    formulaSelect.innerHTML = '<option value="">انتخاب محصول</option>';
+                }
+                if (instructionSelect) {
+                    instructionSelect.innerHTML = '<option value="">انتخاب محصول</option>';
+                }
+                if (viewInstructionSelect) {
+                    viewInstructionSelect.innerHTML = '<option value="">انتخاب محصول</option>';
+                }
+                
+                this.products.forEach(product => {
+                    if (formulaSelect) {
+                        const option1 = document.createElement('option');
+                        option1.value = product.id;
+                        option1.textContent = product.name;
+                        formulaSelect.appendChild(option1);
+                    }
+                    
+                    if (instructionSelect) {
+                        const option2 = document.createElement('option');
+                        option2.value = product.id;
+                        option2.textContent = product.name;
+                        instructionSelect.appendChild(option2);
+                    }
+                    
+                    if (viewInstructionSelect) {
+                        const option3 = document.createElement('option');
+                        option3.value = product.id;
+                        option3.textContent = product.name;
+                        viewInstructionSelect.appendChild(option3);
+                    }
+                });
+                
+                // اضافه کردن گزینه افزودن محصول جدید
+                if (formulaSelect) {
+                    const newOption1 = document.createElement('option');
+                    newOption1.value = 'new_product';
+                    newOption1.textContent = '+ افزودن محصول جدید';
+                    formulaSelect.appendChild(newOption1);
+                }
+                
+                if (instructionSelect) {
+                    const newOption2 = document.createElement('option');
+                    newOption2.value = 'new_product';
+                    newOption2.textContent = '+ افزودن محصول جدید';
+                    instructionSelect.appendChild(newOption2);
+                }
+            },
+            
+            setupEventListeners: function() {
+                // مدیریت تب‌ها
+                document.querySelectorAll('.tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        const tabName = tab.getAttribute('data-tab');
+                        
+                        // غیرفعال کردن همه تب‌ها
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.getElementById('formulas-tab').classList.add('hidden');
+                        document.getElementById('instructions-tab').classList.add('hidden');
+                        document.getElementById('manage-instructions-tab').classList.add('hidden');
+                        
+                        // فعال کردن تب انتخاب شده
+                        tab.classList.add('active');
+                        document.getElementById(`${tabName}-tab`).classList.remove('hidden');
+                        
+                        // اگر تب مشاهده دستورالعمل‌ها است، محصولات را بارگذاری کن
+                        if (tabName === 'instructions') {
+                            this.updateInstructionsView();
+                        }
+                    });
+                });
+                
+                // مدیریت فرمول‌ها
+                document.getElementById('manage-btn').addEventListener('click', () => {
+                    document.getElementById('products-grid').classList.add('hidden');
+                    document.getElementById('manage-page').classList.remove('hidden');
+                    this.updateFormulasList();
+                });
+                
+                // دکمه‌های ناوبری
+                document.getElementById('back-btn').addEventListener('click', () => {
+                    this.showProductsView();
+                });
+                
+                document.getElementById('calc-back-btn').addEventListener('click', () => {
+                    this.showProductsView();
+                });
+                
+                // مدیریت فرمول‌ها
+                document.getElementById('add-ingredient').addEventListener('click', () => this.addIngredient());
+                document.getElementById('save-formula').addEventListener('click', () => this.saveFormula());
+                document.getElementById('calculate-btn').addEventListener('click', () => this.calculate());
+                
+                // انتخاب محصول برای فرمول
+                document.getElementById('product-select').addEventListener('change', (e) => {
+                    if (e.target.value === 'new_product') {
+                        document.getElementById('new-product-modal').classList.remove('hidden');
+                        e.target.value = '';
+                    }
+                });
+                
+                // انتخاب محصول برای دستورالعمل
+                document.getElementById('instruction-product-select').addEventListener('change', (e) => {
+                    if (e.target.value === 'new_product') {
+                        document.getElementById('new-product-modal').classList.remove('hidden');
+                        e.target.value = '';
+                    } else if (e.target.value) {
+                        document.getElementById('instructions-management-container').classList.remove('hidden');
+                        this.updateInstructionsList(e.target.value);
+                    } else {
+                        document.getElementById('instructions-management-container').classList.add('hidden');
+                    }
+                });
+                
+                // مشاهده دستورالعمل‌ها
+                document.getElementById('view-instruction-product').addEventListener('change', (e) => {
+                    this.updateInstructionsView(e.target.value);
+                });
+                
+                // مدیریت محصول جدید
+                document.getElementById('save-product-btn').addEventListener('click', () => this.addNewProduct());
+                document.getElementById('cancel-product-btn').addEventListener('click', () => {
+                    document.getElementById('new-product-modal').classList.add('hidden');
+                });
+                
+                // مدیریت دستورالعمل‌ها
+                document.getElementById('add-step').addEventListener('click', () => this.addStep());
+                document.getElementById('save-instruction').addEventListener('click', () => this.saveInstruction());
+                
+                // سیستم احراز هویت
+                document.getElementById('login-btn').addEventListener('click', () => this.login());
+                document.getElementById('register-btn').addEventListener('click', () => this.register());
+                document.getElementById('logout-btn').addEventListener('click', () => this.logout());
+            },
+            
+            login: function() {
+                const email = document.getElementById('email-input').value;
+                const password = document.getElementById('password-input').value;
+                const messageEl = document.getElementById('login-message');
+                
+                if (!email || !password) {
+                    messageEl.textContent = 'لطفاً ایمیل و رمز عبور را وارد کنید';
+                    return;
+                }
+                
+                messageEl.textContent = 'در حال ورود...';
+                
+                auth.signInWithEmailAndPassword(email, password)
+                    .then((userCredential) => {
+                        messageEl.textContent = '';
+                        document.getElementById('login-modal').classList.add('hidden');
+                    })
+                    .catch((error) => {
+                        messageEl.textContent = 'خطا در ورود: ' + error.message;
+                    });
+            },
+            
+            register: function() {
+                const email = document.getElementById('email-input').value;
+                const password = document.getElementById('password-input').value;
+                const messageEl = document.getElementById('login-message');
+                
+                if (!email || !password) {
+                    messageEl.textContent = 'لطفاً ایمیل و رمز عبور را وارد کنید';
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    messageEl.textContent = 'رمز عبور باید حداقل ۶ کاراکتر باشد';
+                    return;
+                }
+                
+                messageEl.textContent = 'در حال ایجاد حساب...';
+                
+                auth.createUserWithEmailAndPassword(email, password)
+                    .then((userCredential) => {
+                        messageEl.textContent = '';
+                        document.getElementById('login-modal').classList.add('hidden');
+                        
+                        // اضافه کردن داده‌های نمونه برای کاربر جدید
+                        this.addSampleFormulas();
+                        this.addSampleInstructions();
+                    })
+                    .catch((error) => {
+                        messageEl.textContent = 'خطا در ثبت نام: ' + error.message;
+                    });
+            },
+            
+            logout: function() {
+                auth.signOut()
+                    .then(() => {
+                        console.log('کاربر با موفقیت خارج شد');
+                    })
+                    .catch((error) => {
+                        console.log('خطا در خروج:', error);
+                    });
+            },
+            
+            showProductsView: function() {
+                // پاک کردن نتایج و مقدار تولید
+                document.getElementById('production-amount').value = '';
+                document.getElementById('results').style.display = 'none';
+                document.getElementById('results-content').innerHTML = '';
+                
+                // نمایش صفحه محصولات
+                document.getElementById('products-grid').classList.remove('hidden');
+                document.getElementById('manage-page').classList.add('hidden');
+                document.getElementById('calc-page').classList.add('hidden');
+            },
+            
+            showCalculator: function(product) {
+                this.currentProduct = product;
+                
+                // پاک کردن نتایج قبلی
+                document.getElementById('production-amount').value = '';
+                document.getElementById('results').style.display = 'none';
+                document.getElementById('results-content').innerHTML = '';
+                
+                document.getElementById('calc-title').textContent = `محاسبه ${product.name}`;
+                document.getElementById('products-grid').classList.add('hidden');
+                document.getElementById('calc-page').classList.remove('hidden');
+                
+                // نمایش انتخاب فرمول اگر بیش از یک فرمول وجود دارد
+                const formulaSelect = document.getElementById('formula-select');
+                formulaSelect.innerHTML = '';
+                
+                if (this.formulas[product.id] && Object.keys(this.formulas[product.id]).length > 0) {
+                    document.getElementById('formula-select-container').classList.remove('hidden');
+                    
+                    Object.keys(this.formulas[product.id]).forEach(formulaName => {
+                        const option = document.createElement('option');
+                        option.value = formulaName;
+                        option.textContent = formulaName;
+                        formulaSelect.appendChild(option);
+                    });
+                } else {
+                    document.getElementById('formula-select-container').classList.add('hidden');
+                }
+            },
+            
+            addIngredient: function() {
+                const container = document.getElementById('ingredients-container');
+                const div = document.createElement('div');
+                div.style.marginBottom = '10px';
+                div.innerHTML = `
+                    <div style="display: flex; gap: 5px;">
+                        <input type="text" placeholder="نام ماده" class="ingredient-name" style="flex: 1;">
+                        <input type="number" placeholder="درصد" class="ingredient-percent" style="width: 80px;">
+                        <button class="remove-btn btn-danger" style="border: none; border-radius: 5px; padding: 0 10px;">×</button>
+                    </div>
+                `;
+                
+                div.querySelector('.remove-btn').addEventListener('click', function() {
+                    div.remove();
+                });
+                
+                container.appendChild(div);
+            },
+            
+            saveFormula: function() {
+                const productId = document.getElementById('product-select').value;
+                const formulaName = document.getElementById('formula-name').value;
+                
+                if (!productId || !formulaName) {
+                    alert('لطفاً محصول و نام فرمول را انتخاب کنید');
+                    return;
+                }
+                
+                const ingredients = [];
+                const rows = document.querySelectorAll('#ingredients-container > div');
+                
+                let totalPercent = 0;
+                rows.forEach(row => {
+                    const name = row.querySelector('.ingredient-name').value;
+                    const percent = parseFloat(row.querySelector('.ingredient-percent').value);
+                    
+                    if (name && !isNaN(percent)) {
+                        ingredients.push({name, percent});
+                        totalPercent += percent;
+                    }
+                });
+                
+                if (ingredients.length === 0) {
+                    alert('لطفاً حداقل یک ماده اولیه اضافه کنید');
+                    return;
+                }
+                
+                if (Math.abs(totalPercent - 100) > 0.1) {
+                    alert(`مجموع درصدها باید 100 باشد! (مجموع فعلی: ${totalPercent.toFixed(1)})`);
+                    return;
+                }
+                
+                if (!this.formulas[productId]) {
+                    this.formulas[productId] = {};
+                }
+                
+                this.formulas[productId][formulaName] = ingredients;
+                this.saveData();
+                
+                alert(`فرمول "${formulaName}" با موفقیت ذخیره شد`);
+                document.getElementById('ingredients-container').innerHTML = '';
+                document.getElementById('formula-name').value = '';
+                
+                this.updateFormulasList();
+            },
+            
+            updateFormulasList: function() {
+                const container = document.getElementById('formulas-list');
+                if (!container) return;
+                
+                container.innerHTML = '<h3 style="text-align: center; margin-bottom: 10px;">فرمول‌های ذخیره شده</h3>';
+                
+                if (Object.keys(this.formulas).length === 0) {
+                    container.innerHTML += '<p style="text-align: center; color: #777;">هیچ فرمولی ذخیره نشده است</p>';
+                    return;
+                }
+                
+                Object.keys(this.formulas).forEach(productId => {
+                    const product = this.products.find(p => p.id === productId) || {name: productId};
+                    
+                    const productDiv = document.createElement('div');
+                    productDiv.style.marginBottom = '15px';
+                    productDiv.style.borderBottom = '1px solid #eee';
+                    productDiv.style.paddingBottom = '10px';
+                    
+                    productDiv.innerHTML = `<h4 style="color: ${product.color || '#333'}">${product.name}:</h4>`;
+                    
+                    const list = document.createElement('ul');
+                    list.style.listStyleType = 'none';
+                    list.style.paddingRight = '15px';
+                    
+                    Object.keys(this.formulas[productId]).forEach(formulaName => {
+                        const item = document.createElement('li');
+                        item.style.marginBottom = '5px';
+                        item.style.display = 'flex';
+                        item.style.justifyContent = 'space-between';
+                        
+                        const ingredients = this.formulas[productId][formulaName].map(i => 
+                            `${i.name} (${i.percent}%)`).join('، ');
+                        
+                        item.innerHTML = `
+                            <span>${formulaName}: ${ingredients}</span>
+                            <button class="delete-formula btn-danger" data-product="${productId}" data-formula="${formulaName}" 
+                                style="border: none; border-radius: 3px; padding: 0 5px;">
+                                حذف
+                            </button>
+                        `;
+                        
+                        list.appendChild(item);
+                    });
+                    
+                    productDiv.appendChild(list);
+                    container.appendChild(productDiv);
+                });
+                
+                // اضافه کردن رویداد برای دکمه‌های حذف
+                document.querySelectorAll('.delete-formula').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const productId = e.target.dataset.product;
+                        const formulaName = e.target.dataset.formula;
+                        
+                        if (confirm(`آیا از حذف فرمول "${formulaName}" مطمئن هستید؟`)) {
+                            delete this.formulas[productId][formulaName];
+                            
+                            if (Object.keys(this.formulas[productId]).length === 0) {
+                                delete this.formulas[productId];
+                            }
+                            
+                            this.saveData();
+                            this.updateFormulasList();
+                        }
+                    });
+                });
+            },
+            
+            addNewProduct: function() {
+                const nameInput = document.getElementById('new-product-name');
+                const name = nameInput.value.trim();
+                
+                if (!name) {
+                    alert('لطفاً نام محصول را وارد کنید');
+                    return;
+                }
+                
+                // ایجاد ID منحصر به فرد
+                const id = 'custom_' + Date.now();
+                const color = this.getRandomColor();
+                
+                this.products.push({
+                    id,
+                    name,
+                    color
+                });
+                
+                this.saveData();
+                this.setupProducts();
+                
+                nameInput.value = '';
+                document.getElementById('new-product-modal').classList.add('hidden');
+                alert(`محصول "${name}" با موفقیت اضافه شد`);
+            },
+            
+            getRandomColor: function() {
+                const colors = ['#1abc9c', '#16a085', '#f1c40f', '#f39c12', '#2ecc71', 
+                               '#27ae60', '#e67e22', '#d35400', '#3498db', '#2980b9',
+                               '#e74c3c', '#c0392b', '#9b59b6', '#8e44ad', '#34495e'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            },
+            
+            calculate: function() {
+                // پاک کردن نتایج قبلی
+                document.getElementById('results').style.display = 'none';
+                document.getElementById('results-content').innerHTML = '';
+                
+                const amount = parseFloat(document.getElementById('production-amount').value);
+                
+                if (!amount || amount <= 0) {
+                    alert('لطفاً مقدار تولید را وارد کنید');
+                    return;
+                }
+                
+                const productId = this.currentProduct.id;
+                const formulas = this.formulas[productId];
+                
+                if (!formulas || Object.keys(formulas).length === 0) {
+                    alert('فرمولی برای این محصول وجود ندارد');
+                    return;
+                }
+                
+                // انتخاب فرمول
+                let formulaName, ingredients;
+                
+                if (Object.keys(formulas).length > 1) {
+                    formulaName = document.getElementById('formula-select').value;
+                    ingredients = formulas[formulaName];
+                } else {
+                    formulaName = Object.keys(formulas)[0];
+                    ingredients = formulas[formulaName];
+                }
+                
+                // محاسبه نتایج
+                let html = `
+                    <div style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        <h4 style="margin-bottom: 10px;">فرمول: ${formulaName}</h4>
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tr style="background: #eee;">
+                                <th style="padding: 8px; text-align: right;">ماده اولیه</th>
+                                <th style="padding: 8px; text-align: center;">درصد</th>
+                                <th style="padding: 8px; text-align: center;">مقدار</th>
+                            </tr>
+                `;
+                
+                ingredients.forEach(ing => {
+                    const value = (amount * ing.percent / 100).toFixed(2);
+                    html += `
+                        <tr style="border-bottom: 1px solid #ddd;">
+                            <td style="padding: 8px;">${ing.name}</td>
+                            <td style="padding: 8px; text-align: center;">${ing.percent}%</td>
+                            <td style="padding: 8px; text-align: center;">${value} کیلوگرم</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                        </table>
+                        <div style="margin-top: 10px; font-weight: bold; text-align: center;">
+                            مقدار کل: ${amount.toFixed(2)} کیلوگرم
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('results-content').innerHTML = html;
+                document.getElementById('results').style.display = 'block';
+            },
+            
+            addStep: function() {
+                const container = document.getElementById('steps-container');
+                const stepNumber = container.children.length + 1;
+                
+                const div = document.createElement('div');
+                div.style.marginBottom = '10px';
+                div.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 5px; margin-bottom: 5px;">
+                        <span class="step-number">${stepNumber}</span>
+                        <h4 style="margin: 0;">مرحله ${stepNumber}</h4>
+                        <button class="remove-step btn-danger" style="margin-right: auto; border: none; border-radius: 5px; padding: 0 10px;">×</button>
+                    </div>
+                    <textarea class="step-description" placeholder="توضیحات مرحله"></textarea>
+                    <input type="number" class="step-time" placeholder="زمان مورد نیاز (دقیقه)" style="margin-top: 5px;">
+                `;
+                
+                div.querySelector('.remove-step').addEventListener('click', function() {
+                    div.remove();
+                    // به روز رسانی شماره مراحل
+                    document.querySelectorAll('#steps-container > div').forEach((stepDiv, index) => {
+                        const stepNum = index + 1;
+                        stepDiv.querySelector('.step-number').textContent = stepNum;
+                        stepDiv.querySelector('h4').textContent = `مرحله ${stepNum}`;
+                    });
+                });
+                
+                container.appendChild(div);
+            },
+            
+            saveInstruction: function() {
+                const productId = document.getElementById('instruction-product-select').value;
+                const instructionName = document.getElementById('instruction-name').value;
+                
+                if (!productId || !instructionName) {
+                    alert('لطفاً محصول و نام دستورالعمل را انتخاب کنید');
+                    return;
+                }
+                
+                const steps = [];
+                const rows = document.querySelectorAll('#steps-container > div');
+                
+                if (rows.length === 0) {
+                    alert('لطفاً حداقل یک مرحله اضافه کنید');
+                    return;
+                }
+                
+                rows.forEach(row => {
+                    const description = row.querySelector('.step-description').value;
+                    const time = parseInt(row.querySelector('.step-time').value) || 0;
+                    
+                    if (description) {
+                        steps.push({description, time});
+                    }
+                });
+                
+                if (steps.length === 0) {
+                    alert('لطفاً حداقل یک مرحله با توضیحات اضافه کنید');
+                    return;
+                }
+                
+                if (!this.instructions[productId]) {
+                    this.instructions[productId] = {};
+                }
+                
+                this.instructions[productId][instructionName] = steps;
+                this.saveData();
+                
+                alert(`دستورالعمل "${instructionName}" با موفقیت ذخیره شد`);
+                document.getElementById('steps-container').innerHTML = '';
+                document.getElementById('instruction-name').value = '';
+                
+                this.updateInstructionsList(productId);
+            },
+            
+            updateInstructionsList: function(productId) {
+                const container = document.getElementById('instructions-list');
+                if (!container) return;
+                
+                container.innerHTML = '<h3 style="text-align: center; margin-bottom: 10px;">دستورالعمل‌های ذخیره شده</h3>';
+                
+                if (!this.instructions[productId] || Object.keys(this.instructions[productId]).length === 0) {
+                    container.innerHTML += '<p style="text-align: center; color: #777;">هیچ دستورالعملی برای این محصول ذخیره نشده است</p>';
+                    return;
+                }
+                
+                Object.keys(this.instructions[productId]).forEach(instructionName => {
+                    const instructionDiv = document.createElement('div');
+                    instructionDiv.style.marginBottom = '20px';
+                    instructionDiv.style.border = '1px solid #ddd';
+                    instructionDiv.style.borderRadius = '5px';
+                    instructionDiv.style.padding = '10px';
+                    
+                    instructionDiv.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h4 style="margin: 0; color: #2c3e50;">${instructionName}</h4>
+                            <button class="delete-instruction btn-danger" data-product="${productId}" data-instruction="${instructionName}" 
+                                style="border: none; border-radius: 3px; padding: 5px 10px;">
+                                حذف
+                            </button>
+                        </div>
+                    `;
+                    
+                    const stepsList = document.createElement('ol');
+                    stepsList.style.paddingRight = '20px';
+                    
+                    this.instructions[productId][instructionName].forEach((step, index) => {
+                        const stepItem = document.createElement('li');
+                        stepItem.style.marginBottom = '10px';
+                        stepItem.innerHTML = `
+                            <div>${step.description}</div>
+                            ${step.time ? `<div style="font-size: 14px; color: #666;">زمان: ${step.time} دقیقه</div>` : ''}
+                        `;
+                        stepsList.appendChild(stepItem);
+                    });
+                    
+                    instructionDiv.appendChild(stepsList);
+                    container.appendChild(instructionDiv);
+                });
+                
+                // اضافه کردن رویداد برای دکمه‌های حذف
+                document.querySelectorAll('.delete-instruction').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const productId = e.target.dataset.product;
+                        const instructionName = e.target.dataset.instruction;
+                        
+                        if (confirm(`آیا از حذف دستورالعمل "${instructionName}" مطمئن هستید؟`)) {
+                            delete this.instructions[productId][instructionName];
+                            
+                            if (Object.keys(this.instructions[productId]).length === 0) {
+                                delete this.instructions[productId];
+                            }
+                            
+                            this.saveData();
+                            this.updateInstructionsList(productId);
+                        }
+                    });
+                });
+            },
+            
+            updateInstructionsView: function(productId = null) {
+                const container = document.getElementById('view-instructions-container');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                if (!productId) {
+                    productId = document.getElementById('view-instruction-product').value;
+                }
+                
+                if (!productId) {
+                    container.innerHTML = '<p style="text-align: center; color: #777;">لطفاً یک محصول انتخاب کنید</p>';
+                    return;
+                }
+                
+                const product = this.products.find(p => p.id === productId) || {name: productId};
+                
+                if (!this.instructions[productId] || Object.keys(this.instructions[productId]).length === 0) {
+                    container.innerHTML = `<p style="text-align: center; color: #777;">هیچ دستورالعملی برای ${product.name} ذخیره نشده است</p>`;
+                    return;
+                }
+                
+                container.innerHTML = `<h3 style="text-align: center; color: ${product.color}">دستورالعمل‌های ${product.name}</h3>`;
+                
+                Object.keys(this.instructions[productId]).forEach(instructionName => {
+                    const instructionCard = document.createElement('div');
+                    instructionCard.className = 'instruction-card';
+                    
+                    instructionCard.innerHTML = `
+                        <div class="instruction-header">
+                            <h4>${instructionName}</h4>
+                        </div>
+                    `;
+                    
+                    const stepsList = document.createElement('ol');
+                    stepsList.style.paddingRight = '20px';
+                    
+                    this.instructions[productId][instructionName].forEach((step, index) => {
+                        const stepItem = document.createElement('li');
+                        stepItem.style.marginBottom = '10px';
+                        stepItem.innerHTML = `
+                            <div>${step.description}</div>
+                            ${step.time ? `<div style="font-size: 14px; color: #666;">زمان: ${step.time} دقیقه</div>` : ''}
+                        `;
+                        stepsList.appendChild(stepItem);
+                    });
+                    
+                    instructionCard.appendChild(stepsList);
+                    container.appendChild(instructionCard);
+                });
+            },
+            
+            addSampleFormulas: function() {
+                // فقط اگر هیچ فرمولی وجود ندارد، نمونه‌ها را اضافه کن
+                if (Object.keys(this.formulas).length > 0) return;
+                
+                this.formulas = {
+                    milk: {
+                        'شیر پرچرب': [
+                            {name: 'شیر خام', percent: 87},
+                            {name: 'چربی اضافه', percent: 3.5},
+                            {name: 'مواد جامد', percent: 9.5}
+                        ],
+                        'شیر کم چرب': [
+                            {name: 'شیر خام', percent: 90},
+                            {name: 'چربی', percent: 1.5},
+                            {name: 'مواد جامد', percent: 8.5}
+                        ]
+                    },
+                    yogurt: {
+                        'ماست معمولی': [
+                            {name: 'شیر', percent: 85},
+                            {name: 'کشت ماست', percent: 3},
+                            {name: 'شکر', percent: 7},
+                            {name: 'طعم‌دهنده', percent: 5}
+                        ]
+                    },
+                    cheese: {
+                        'پنیر سفید': [
+                            {name: 'شیر', percent: 75},
+                            {name: 'مایه پنیر', percent: 2},
+                            {name: 'نمک', percent: 1.5},
+                            {name: 'چربی', percent: 21.5}
+                        ]
+                    },
+                    butter: {
+                        'کره حیوانی': [
+                            {name: 'خامه', percent: 82},
+                            {name: 'آب', percent: 16},
+                            {name: 'نمک', percent: 2}
+                        ]
+                    },
+                    icecream: {
+                        'بستنی وانیلی': [
+                            {name: 'شیر', percent: 60},
+                            {name: 'خامه', percent: 20},
+                            {name: 'شکر', percent: 15},
+                            {name: 'وانیل', percent: 5}
+                        ]
+                    },
+                    cream: {
+                        'خامه قنادی': [
+                            {name: 'خامه سنگین', percent: 70},
+                            {name: 'شکر', percent: 25},
+                            {name: 'تثبیت کننده', percent: 5}
+                        ]
+                    }
+                };
+                
+                this.saveData();
+            },
+            
+            addSampleInstructions: function() {
+                // فقط اگر هیچ دستورالعملی وجود ندارد، نمونه‌ها را اضافه کن
+                if (Object.keys(this.instructions).length > 0) return;
+                
+                this.instructions = {
+                    milk: {
+                        'دستورالعمل تولید شیر پاستوریزه': [
+                            {description: 'شیر خام را از دامداری دریافت و در تانک ذخیره کنید', time: 0},
+                            {description: 'شیر را از صافی عبور داده و ناخالصی‌ها را جدا کنید', time: 15},
+                            {description: 'شیر را تا دمای 72 درجه سانتیگراد گرم کرده و به مدت 15 ثانیه نگه دارید', time: 30},
+                            {description: 'شیر را به سرعت تا دمای 4 درجه سانتیگراد خنک کنید', time: 20},
+                            {description: 'شیر پاستوریزه را در بسته‌بندی‌های مناسب پر کنید', time: 45}
+                        ]
+                    },
+                    yogurt: {
+                        'دستورالعمل تولید ماست': [
+                            {description: 'شیر پاستوریزه را تا دمای 85 درجه سانتیگراد گرم کنید', time: 20},
+                            {description: 'شیر را تا دمای 43-45 درجه سانتیگراد خنک کنید', time: 15},
+                            {description: 'کشت ماست (لاکتوباسیلوس) را به شیر اضافه کرده و هم بزنید', time: 5},
+                            {description: 'مخلوط را در ظروف مورد نظر ریخته و به مدت 4-6 ساعت در دمای 43 درجه نگه دارید', time: 300},
+                            {description: 'ماست را به مدت 24 ساعت در یخچال قرار دهید تا بافت مناسبی پیدا کند', time: 1440}
+                        ]
+                    },
+                    cheese: {
+                        'دستورالعمل تولید پنیر سفید': [
+                            {description: 'شیر پاستوریزه را تا دمای 32 درجه سانتیگراد گرم کنید', time: 15},
+                            {description: 'مایه پنیر را اضافه کرده و به آرامی هم بزنید', time: 5},
+                            {description: 'اجازه دهید مخلوط به مدت 45-60 دقیقه بماند تا لخته تشکیل شود', time: 60},
+                            {description: 'لخته‌ها را برش داده و آب پنیر را جدا کنید', time: 30},
+                            {description: 'پنیر را در قالب‌های مناسب ریخته و فشار دهید', time: 120},
+                            {description: 'پنیر را به مدت 24 ساعت در آب نمک قرار دهید', time: 1440}
+                        ]
+                    }
+                };
+                
+                this.saveData();
+            }
+        };
+
+        // راه‌اندازی برنامه هنگام بارگذاری صفحه
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
